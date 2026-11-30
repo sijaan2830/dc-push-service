@@ -67,9 +67,14 @@ app.post('/api/send-push', auth, async (req, res) => {
           channelId: 'high_importance_channel',
           priority: 'max',
           sound: 'default',
+          clickAction: 'FLUTTER_NOTIFICATION_CLICK',
         },
       },
       apns: {
+        headers: {
+          'apns-push-type': 'alert',
+          'apns-priority': '10',
+        },
         payload: {
           aps: {
             alert: { title, body: body || '' },
@@ -89,7 +94,8 @@ app.post('/api/send-push', auth, async (req, res) => {
     if (err.code === 'messaging/registration-token-not-registered' ||
         err.code === 'messaging/invalid-registration-token') {
       try {
-        await db.collection('users').doc(req.body.userId).update({
+        const col = req.body.collection === 'drivers' ? 'drivers' : 'users';
+        await db.collection(col).doc(req.body.userId).update({
           fcmToken: admin.firestore.FieldValue.delete(),
         });
       } catch (_) {}
@@ -103,6 +109,43 @@ app.post('/api/send-push', auth, async (req, res) => {
 const FROM_EMAIL = process.env.RESEND_FROM_EMAIL || 'DryClean Plus <orders@drycleanplus.co.uk>';
 const REPLY_TO = 'dilee@drycleanplus.co.uk';
 
+async function resolveRecipientEmail(order, explicitEmail) {
+  for (const candidate of [explicitEmail, order?.bookingData?.email, order?.email]) {
+    const trimmed = String(candidate || '').trim();
+    if (trimmed.includes('@')) return trimmed;
+  }
+
+  const uid = String(order?.userId || '').trim();
+  if (!uid || uid === 'website_guest' || uid === 'dummy') return '';
+
+  try {
+    const userDoc = await db.collection('users').doc(uid).get();
+    if (userDoc.exists) {
+      const ud = userDoc.data() || {};
+      const docEmail = String(ud.email || '').trim();
+      if (docEmail.includes('@')) return docEmail;
+    }
+  } catch (e) {
+    console.warn(`[send-email] Firestore email lookup failed for ${uid}:`, e.message);
+  }
+
+  try {
+    const userRecord = await admin.auth().getUser(uid);
+    const authEmail = String(userRecord.email || '').trim();
+    if (authEmail.includes('@')) return authEmail;
+    if (Array.isArray(userRecord.providerData)) {
+      for (const p of userRecord.providerData) {
+        const pe = String(p?.email || '').trim();
+        if (pe.includes('@')) return pe;
+      }
+    }
+  } catch (e) {
+    console.warn(`[send-email] Auth email lookup failed for ${uid}:`, e.message);
+  }
+
+  return '';
+}
+
 app.post('/api/send-email', auth, async (req, res) => {
   try {
     const resendKey = process.env.RESEND_API_KEY;
@@ -110,26 +153,35 @@ app.post('/api/send-email', auth, async (req, res) => {
       return res.status(500).json({ error: 'RESEND_API_KEY is not configured on Render' });
     }
     const { type, order, recipientEmail } = req.body || {};
-    const targetEmail = recipientEmail || order?.bookingData?.email || order?.email;
+    const targetEmail = await resolveRecipientEmail(order, recipientEmail);
     if (!targetEmail || !String(targetEmail).includes('@')) {
       return res.status(400).json({ error: 'Valid recipientEmail is required' });
     }
-    const id = order?.orderId || order?.id || 'order';
+    const resolvedOrder = order && typeof order === 'object'
+      ? {
+          ...order,
+          email: order.email || targetEmail,
+          bookingData: order.bookingData && typeof order.bookingData === 'object'
+            ? { ...order.bookingData, email: order.bookingData.email || targetEmail }
+            : { email: targetEmail },
+        }
+      : order;
+    const id = resolvedOrder?.orderId || resolvedOrder?.id || 'order';
     const subject = type === 'awaiting_approval'
       ? `Please approve your updated order #${id}`
       : type === 'delivered'
         ? `Your DryClean Plus receipt, order #${id}`
         : `Booking confirmed, order #${id}`;
     const html = type === 'awaiting_approval'
-      ? buildApprovalHtml(order, id)
+      ? buildApprovalHtml(resolvedOrder, id)
       : type === 'delivered'
-        ? buildDeliveredHtml(order, id)
-        : buildConfirmationHtml(order, id);
+        ? buildDeliveredHtml(resolvedOrder, id)
+        : buildConfirmationHtml(resolvedOrder, id);
 
     const attachments = [];
     if (type === 'delivered' || type === 'awaiting_approval') {
       try {
-        const pdfBuffer = await generateInvoicePdfBuffer(order, id);
+        const pdfBuffer = await generateInvoicePdfBuffer(resolvedOrder, id);
         attachments.push({ filename: `Invoice-INV-${id}.pdf`, content: pdfBuffer.toString('base64') });
       } catch (pdfErr) {
         console.warn('[send-email] PDF warning:', pdfErr.message);
@@ -314,9 +366,17 @@ app.post('/api/send-broadcast', auth, async (req, res) => {
           data: stringData,
           android: {
             priority: 'high',
-            notification: { channelId: 'high_importance_channel', priority: 'max', sound: 'default' },
+            notification: {
+              channelId: 'high_importance_channel',
+              priority: 'max',
+              sound: 'default',
+              clickAction: 'FLUTTER_NOTIFICATION_CLICK',
+            },
           },
-          apns: { payload: { aps: { alert: { title: String(title), body: String(body || '') }, sound: 'default', badge: 1 } } },
+          apns: {
+            headers: { 'apns-push-type': 'alert', 'apns-priority': '10' },
+            payload: { aps: { alert: { title: String(title), body: String(body || '') }, sound: 'default', badge: 1 } },
+          },
         });
         sent += resp.successCount;
         failed += resp.failureCount;
