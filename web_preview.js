@@ -1,5 +1,6 @@
 const admin = require('firebase-admin');
 
+const SITE_URL = 'https://drycleanplus.co.uk';
 const APP_STORE_URL = 'https://apps.apple.com/app/id6797293315';
 const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.drycleanplus.service.uk.app';
 const SUMUP_PAY_URL = 'https://pay.sumup.com/b2c/Q3MO3NEP';
@@ -32,7 +33,7 @@ const DEFAULT_CATALOG = [
   {
     id: 'dry_cleaning',
     name: 'Dry Cleaning',
-    description: 'Suits, coats, dresses & delicate garments',
+    description: 'Suits, coats, dresses & delicate designer garments',
     items: [
       { name: '2-Piece Suit', price: '£14.95' },
       { name: 'Coat / Trench', price: '£15.95' },
@@ -45,7 +46,7 @@ const DEFAULT_CATALOG = [
   {
     id: 'wash_iron',
     name: 'Wash & Iron',
-    description: 'Washed, dried, crisp-pressed & returned on hangers',
+    description: 'Washed, crisp-pressed & returned ready on hangers',
     items: [
       { name: 'Shirt (Wash & Press)', price: '£2.95' },
       { name: '5 Shirts Bundle', price: '£13.50' },
@@ -77,226 +78,323 @@ const DEFAULT_CATALOG = [
   },
 ];
 
+const DEFAULT_PREPAID = [
+  {
+    id: 'shirts_pack',
+    name: 'Shirts Prepaid Pack',
+    description: 'For wash & iron hung shirts',
+    discounts: [
+      { count: '5', label: 'Shirts', old: '14.75', new: '13.50', off: '8%' },
+      { count: '10', label: 'Shirts', old: '29.50', new: '25.00', off: '15%' },
+    ],
+  },
+  {
+    id: 'trousers_pack',
+    name: 'Trousers Prepaid Pack',
+    description: 'For dry cleaning or wash & iron',
+    discounts: [
+      { count: '5', label: 'Trousers', old: '39.75', new: '37.00', off: '7%' },
+      { count: '10', label: 'Trousers', old: '79.50', new: '68.00', off: '14%' },
+    ],
+  },
+  {
+    id: 'suits_pack',
+    name: '2-Piece Suits Pack',
+    description: 'For crisp dry cleaning',
+    discounts: [
+      { count: '5', label: 'Suits', old: '74.75', new: '69.00', off: '8%' },
+      { count: '10', label: 'Suits', old: '149.50', new: '127.00', off: '15%' },
+    ],
+  },
+];
+
 function buildWebPreviewHtml({ platform }) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0B2E8A">
-<title>DrycleanPlus+ · Instant App Preview & Booking</title>
+<meta name="theme-color" content="#0C2A76">
+<title>DrycleanPlus+ · Interactive App Preview & Online Booking</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Satisfy&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800;900&family=Satisfy&display=swap" rel="stylesheet">
 <style>
   :root{
-    --blue:#1553D6;--navy:#081D58;--sky:#358BFF;--gold:#FFD25E;--lime:#A3E635;
-    --bg:#F2F6FF;--card:#FFFFFF;--ink:#0B1F5B;--mut:#5C6C99;--line:#E2EAFA;
+    --blue:#1553D6;--navy:#081D58;--sky:#358BFF;--gold:#FFD25E;--amber:#F5B82E;
+    --bg:#1245B5;--ink:#0B1F5B;--mut:#5C6C99;--line:#E2EAFA;
     --green:#1B5E20;--red:#E5262D;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{margin:0;padding:0;background:#07174A;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink);min-height:100%;}
-  .shell{max-width:440px;margin:0 auto;min-height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;box-shadow:0 24px 64px rgba(0,0,0,.45);}
+  html,body{margin:0;padding:0;background:#07174A;font-family:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,sans-serif;color:#fff;min-height:100%;}
+  .shell{max-width:440px;margin:0 auto;min-height:100dvh;background:linear-gradient(175deg,#1A68EC 0%,#1245B5 48%,#0B2D84 100%);display:flex;flex-direction:column;position:relative;box-shadow:0 24px 64px rgba(0,0,0,.48);}
 
-  /* Smart OS Download Bar */
-  .smart-bar{position:sticky;top:0;z-index:60;background:linear-gradient(90deg,#061542,#0E2F82);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(255,255,255,.14);}
-  .smart-ico{width:38px;height:38px;border-radius:10px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,.25);}
+  /* Top OS Smart Banner */
+  .smart-bar{position:sticky;top:0;z-index:70;background:rgba(7,23,74,.96);backdrop-filter:blur(10px);padding:9px 12px;display:flex;align-items:center;gap:9px;border-bottom:1px solid rgba(255,255,255,.14);}
+  .smart-ico{width:34px;height:34px;border-radius:9px;object-fit:cover;flex-shrink:0;border:1px solid rgba(255,255,255,.25);}
   .smart-meta{flex:1;min-width:0;}
-  .smart-t{font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .smart-s{font-size:11px;color:#BAE6FD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .store-btn{display:inline-flex;align-items:center;gap:6px;background:var(--gold);color:#091945;text-decoration:none;font-size:11.5px;font-weight:800;padding:8px 12px;border-radius:999px;flex-shrink:0;box-shadow:0 4px 12px rgba(255,210,94,.32);}
-  .store-btn img{width:14px;height:14px;object-fit:contain;}
-  .store-dual{display:flex;gap:6px;flex-shrink:0;}
+  .smart-t{font-size:12px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .smart-s{font-size:10.5px;color:#BAE6FD;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .store-btn{display:inline-flex;align-items:center;gap:5px;background:var(--gold);color:#091945;text-decoration:none;font-size:11px;font-weight:800;padding:7px 11px;border-radius:999px;flex-shrink:0;box-shadow:0 4px 12px rgba(255,210,94,.28);}
+  .store-btn img{width:13px;height:13px;object-fit:contain;}
+  .site-mini{color:#E0EEFF;text-decoration:none;font-size:10.5px;font-weight:700;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);white-space:nowrap;}
 
-  /* Hero Header */
-  .hdr{background:linear-gradient(155deg,#1245B5 0%,#1E6AF5 62%,#38A3FF 100%);padding:16px 16px 24px;border-radius:0 0 28px 28px;color:#fff;position:relative;overflow:hidden;}
-  .hdr-top{display:flex;align-items:center;justify-content:space-between;gap:10px;}
-  .brand{display:flex;align-items:center;gap:8px;background:#fff;padding:6px 12px 6px 8px;border-radius:999px;box-shadow:0 8px 20px rgba(4,16,58,.22);}
-  .dc-badge{width:28px;height:28px;border-radius:10px 16px 16px 10px;background:#071F14;color:#fff;font-size:10.5px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:-.5px;}
+  /* App Top Header matching HomeScreen */
+  .app-top{padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .brand-pill{display:inline-flex;align-items:center;gap:8px;background:#fff;padding:5px 12px 5px 7px;border-radius:999px;box-shadow:0 6px 18px rgba(4,16,58,.24);}
+  .dc-badge{width:27px;height:27px;border-radius:9px 15px 15px 9px;background:#071F14;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:-.5px;}
   .dc-badge span{color:var(--red);margin-left:1px;}
-  .wordmark{font-family:'Satisfy',cursive;font-size:19px;font-weight:700;line-height:1;}
+  .wordmark{font-family:'Satisfy',cursive;font-size:18px;font-weight:700;line-height:1;}
   .wordmark .g{color:var(--green);} .wordmark .r{color:var(--red);}
-  .live-pill{font-size:11px;font-weight:800;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);padding:6px 10px;border-radius:999px;color:#fff;backdrop-filter:blur(6px);}
-  .hero-shop{margin-top:14px;border-radius:18px;overflow:hidden;position:relative;height:132px;box-shadow:0 12px 26px rgba(5,18,64,.28);border:1.5px solid rgba(255,255,255,.28);}
-  .hero-shop img{width:100%;height:100%;object-fit:cover;display:block;}
-  .hero-shop-ov{position:absolute;inset:0;background:linear-gradient(0deg,rgba(6,22,74,.86) 0%,rgba(6,22,74,.18) 65%);display:flex;flex-direction:column;justify-content:flex-end;padding:12px 14px;}
-  .hero-shop-ov h1{margin:0;font-size:17px;font-weight:800;color:#fff;letter-spacing:-.2px;}
-  .hero-shop-ov p{margin:3px 0 0;font-size:11.5px;color:#E0EEFF;font-weight:600;}
+  .top-right{display:flex;align-items:center;gap:8px;}
+  .bell-btn{width:38px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.20);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;}
+  .bell-dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:999px;background:#FFC20E;}
 
-  /* Content */
-  .main{flex:1;padding:14px 14px 96px;}
-  .card{background:#fff;border-radius:20px;padding:15px;box-shadow:0 8px 24px rgba(11,31,91,.06);border:1px solid var(--line);margin-bottom:12px;}
-  .loyalty-card{background:linear-gradient(135deg,#081B54 0%,#123C9D 58%,#1F5BE0 100%);color:#fff;border-radius:22px;padding:16px;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(8,27,84,.28);border:1px solid rgba(255,210,94,.42);margin-bottom:12px;}
-  .l-badge{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:800;letter-spacing:.7px;color:var(--gold);background:rgba(255,210,94,.14);border:1px solid rgba(255,210,94,.35);padding:4px 9px;border-radius:999px;}
-  .l-title{font-size:17px;font-weight:800;margin:8px 0 3px;}
-  .l-sub{font-size:12px;color:#D6E6FF;margin:0 0 12px;line-height:1.4;}
-  .stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px;}
-  .st{height:38px;border-radius:12px;background:rgba(255,255,255,.11);border:1px dashed rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#CFE2FF;}
-  .st.on{background:linear-gradient(135deg,#FFE07D,#F59E0B);border:none;color:#081B54;box-shadow:0 4px 12px rgba(245,158,11,.35);}
-  .cta-yellow{width:100%;border:0;border-radius:999px;background:linear-gradient(135deg,#FFE07D,#F59E0B);color:#091B52;font-family:inherit;font-size:14.5px;font-weight:800;padding:13px 16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 10px 22px rgba(245,158,11,.28);}
-  .cta-blue{width:100%;border:0;border-radius:14px;background:linear-gradient(135deg,#1553D6,#2674F9);color:#fff;font-family:inherit;font-size:14px;font-weight:800;padding:13px 16px;cursor:pointer;}
-  .cta-outline{width:100%;border:1.5px solid #CBD8F5;border-radius:14px;background:#fff;color:var(--ink);font-family:inherit;font-size:13.5px;font-weight:800;padding:11px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+  .greet{padding:4px 18px 10px;}
+  .greet small{display:block;font-size:12px;color:#DBEAFE;font-weight:600;}
+  .greet b{font-size:21px;font-weight:900;letter-spacing:-.3px;}
 
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;}
-  .mini-feat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px;}
-  .mini-feat b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:2px;}
-  .mini-feat span{font-size:11px;color:var(--mut);line-height:1.35;display:block;}
+  .main{flex:1;padding:0 14px 110px;}
 
+  /* Home Hero Banner matching _buildShopBanner */
+  .hero-card{border-radius:24px;background:linear-gradient(135deg,#09235E 0%,#0E3894 55%,#154DB8 100%);border:1.2px solid rgba(255,255,255,.20);box-shadow:0 12px 28px rgba(2,16,76,.35);padding:15px 12px 15px 16px;display:flex;align-items:center;gap:8px;margin-bottom:13px;position:relative;overflow:hidden;cursor:pointer;}
+  .hero-badge{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(254,240,138,.16);border:1px solid rgba(255,210,94,.85);color:#FFD25E;font-size:9.5px;font-weight:800;letter-spacing:.4px;}
+  .hero-h{margin:8px 0 4px;font-size:18.5px;font-weight:900;line-height:1.15;}
+  .hero-h span{color:#FFD25E;display:block;}
+  .hero-p{margin:0 0 10px;font-size:11px;color:#BAE6FD;line-height:1.3;}
+  .hero-cta{display:inline-flex;align-items:center;gap:5px;background:#FFC20E;color:#0B1F5B;font-size:12px;font-weight:800;padding:7px 13px;border-radius:999px;border:0;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.25);}
+  .hero-img{width:112px;height:142px;object-fit:contain;flex-shrink:0;}
+
+  /* Sapphire-Gold Loyalty Card matching LoyaltyMiniCard */
+  .loyalty-card{background:linear-gradient(135deg,#071647 0%,#10338C 55%,#1D54D4 100%);border-radius:22px;padding:15px;border:1.2px solid rgba(255,210,94,.48);box-shadow:0 14px 28px rgba(4,16,58,.32);margin-bottom:13px;}
+  .l-top{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .l-badge{font-size:10px;font-weight:800;color:#FFD25E;background:rgba(255,210,94,.14);border:1px solid rgba(255,210,94,.38);padding:4px 9px;border-radius:999px;}
+  .l-link{font-size:11px;font-weight:800;color:#FFD25E;background:transparent;border:0;cursor:pointer;}
+  .l-title{font-size:15.5px;font-weight:800;margin:8px 0 3px;}
+  .l-sub{font-size:11.5px;color:#D6E6FF;margin:0 0 10px;line-height:1.35;}
+  .stamps{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;}
+  .st{height:35px;border-radius:11px;background:rgba(255,255,255,.10);border:1px dashed rgba(255,255,255,.32);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:800;color:#CFE2FF;}
+  .st.on{background:linear-gradient(135deg,#FFE07D,#F59E0B);border:0;color:#081B54;}
+
+  /* Getting Started & Blue Cards matching HomeScreen */
+  .blue-card{background:#1245B5;border-radius:22px;border:1.5px solid #F5B82E;padding:16px;box-shadow:0 8px 20px rgba(0,0,0,.18);display:flex;align-items:center;gap:12px;margin-bottom:13px;cursor:pointer;}
+  .blue-card h3{margin:0 0 5px;font-size:16.5px;font-weight:800;}
+  .blue-card p{margin:0 0 11px;font-size:12.5px;color:#E8F0FF;line-height:1.35;}
+  .white-btn{display:inline-flex;align-items:center;justify-content:center;background:#fff;color:#1553D6;font-size:13.5px;font-weight:800;padding:9px 20px;border-radius:12px;border:0;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);}
+
+  /* White Content Cards (for overview, prices, forms, orders) */
+  .wcard{background:#fff;color:var(--ink);border-radius:22px;padding:16px;box-shadow:0 10px 28px rgba(4,16,58,.20);margin-bottom:13px;}
+  .pill{display:inline-block;font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#EEF4FF;color:#1553D6;}
   .hub-pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
-  .pill{font-size:11px;font-weight:700;padding:5px 10px;border-radius:999px;background:#EEF4FF;color:#1553D6;}
 
-  /* Catalog */
-  .cats{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none;}
-  .cat-btn{border:1px solid var(--line);background:#fff;color:var(--mut);font-family:inherit;font-size:12px;font-weight:700;padding:8px 13px;border-radius:999px;white-space:nowrap;cursor:pointer;}
+  .svc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:10px;}
+  .svc-tile{background:#F4F8FF;border:1.5px solid #DCE7FC;border-radius:16px;padding:12px;text-align:left;cursor:pointer;}
+  .svc-tile b{display:block;font-size:13px;color:var(--ink);margin-bottom:2px;}
+  .svc-tile span{font-size:11px;color:var(--mut);display:block;line-height:1.3;}
+
+  .cats{display:flex;gap:7px;overflow-x:auto;padding-bottom:9px;scrollbar-width:none;}
+  .cat-btn{border:1px solid var(--line);background:#F5F8FF;color:var(--mut);font-family:inherit;font-size:12px;font-weight:700;padding:8px 13px;border-radius:999px;white-space:nowrap;cursor:pointer;}
   .cat-btn.on{background:var(--blue);color:#fff;border-color:var(--blue);}
-  .item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid #EEF3FC;}
+  .item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #EEF3FC;}
   .item-row:last-child{border-bottom:none;}
-  .qty-box{display:flex;align-items:center;gap:8px;}
+  .qty-box{display:flex;align-items:center;gap:7px;}
   .qbtn{width:30px;height:30px;border-radius:10px;border:1.5px solid #D3E0FA;background:#F7FAFF;color:var(--ink);font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;}
   .qbtn.add{background:var(--blue);border-color:var(--blue);color:#fff;}
 
-  /* Forms */
-  label.fl{display:block;font-size:11.5px;font-weight:800;color:var(--mut);margin:10px 0 5px;text-transform:uppercase;letter-spacing:.4px;}
+  label.fl{display:block;font-size:11px;font-weight:800;color:var(--mut);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.4px;}
   input.fi,select.fi,textarea.fi{width:100%;padding:11px 12px;border-radius:12px;border:1.5px solid #D9E4FA;background:#F8FAFF;font-family:inherit;font-size:14px;color:var(--ink);outline:none;}
   input.fi:focus,select.fi:focus,textarea.fi:focus{border-color:var(--blue);background:#fff;}
   .row-inline{display:flex;gap:8px;align-items:center;}
 
-  /* Status stepper */
+  .cta-yellow{width:100%;border:0;border-radius:999px;background:linear-gradient(135deg,#FFE594,#FFB81C);color:#091B52;font-family:inherit;font-size:14.5px;font-weight:800;padding:13px 16px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 8px 20px rgba(245,158,11,.28);}
+  .cta-blue{width:100%;border:0;border-radius:14px;background:linear-gradient(135deg,#1553D6,#2674F9);color:#fff;font-family:inherit;font-size:14px;font-weight:800;padding:12px 16px;cursor:pointer;}
+  .cta-outline{width:100%;border:1.5px solid #CBD8F5;border-radius:14px;background:#fff;color:var(--ink);font-family:inherit;font-size:13px;font-weight:800;padding:10px 12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;}
+
   .step-line{display:flex;flex-direction:column;gap:8px;margin:12px 0;}
   .step-item{display:flex;align-items:center;gap:10px;font-size:12.5px;font-weight:700;color:#8A97B8;}
   .step-item.done{color:var(--ink);}
   .dot{width:18px;height:18px;border-radius:999px;background:#E2EAFA;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;flex-shrink:0;}
-  .step-item.done .dot{background:#16A34A;}
-  .step-item.cur .dot{background:var(--blue);box-shadow:0 0 0 4px rgba(21,83,214,.18);}
+  .step-item.done .dot{background:#16A34A;} .step-item.cur .dot{background:var(--blue);box-shadow:0 0 0 4px rgba(21,83,214,.18);}
 
   /* Floating Bag Bar */
-  .bag-float{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:412px;background:#081B54;color:#fff;border-radius:16px;padding:11px 14px;display:none;align-items:center;justify-content:space-between;box-shadow:0 12px 30px rgba(6,20,70,.38);z-index:45;}
+  .bag-float{position:fixed;bottom:86px;left:50%;transform:translateX(-50%);width:calc(100% - 28px);max-width:412px;background:#081B54;color:#fff;border-radius:16px;padding:10px 14px;display:none;align-items:center;justify-content:space-between;box-shadow:0 12px 30px rgba(0,0,0,.45);border:1px solid rgba(255,210,94,.4);z-index:55;}
 
-  /* Bottom App Tab Bar */
-  .tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:6px 4px calc(8px + env(safe-area-inset-bottom));z-index:50;}
-  .tab{border:0;background:transparent;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px;color:#7282A8;font-size:10.5px;font-weight:700;cursor:pointer;}
-  .tab.on{color:var(--blue);}
-  .tab svg{width:21px;height:21px;}
-  .tab-book{background:linear-gradient(135deg,#FFE07D,#F59E0B);color:#091B52!important;border-radius:14px;margin:0 4px;}
+  /* EXACT 5-Item _HomeHtmlFooter matching persistent_footer_app.dart */
+  .footer-wrap{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:440px;z-index:60;pointer-events:none;}
+  .footer-bar{pointer-events:auto;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:linear-gradient(180deg,rgba(12,42,118,.97),rgba(7,26,77,.98));border-top:1px solid rgba(255,255,255,.22);border-radius:24px 24px 0 0;box-shadow:0 -8px 28px rgba(2,14,56,.45);display:grid;grid-template-columns:1fr 1fr 82px 1fr 1fr;align-items:stretch;position:relative;}
+  .f-tab{border:0;background:transparent;color:rgba(255,255,255,.68);font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;font-weight:700;cursor:pointer;padding:0;}
+  .f-tab.on{color:#fff;}
+  .f-tab svg{width:21px;height:21px;}
+  .f-center{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:7px;cursor:pointer;}
+  .f-center span{font-size:11px;font-weight:800;color:#FFD86B;letter-spacing:.15px;}
+  .f-fab{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom));transform:translateX(-50%);width:56px;height:56px;border-radius:999px;background:linear-gradient(135deg,#FFE594,#FFB81C);border:3px solid #0A2468;box-shadow:0 8px 20px rgba(255,184,28,.45);display:flex;align-items:center;justify-content:center;color:#081D58;cursor:pointer;pointer-events:auto;}
 
   .view{display:none;} .view.on{display:block;}
-  .toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);background:#091C54;color:#fff;padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:700;z-index:90;display:none;box-shadow:0 10px 25px rgba(0,0,0,.3);}
+  .toast{position:fixed;top:66px;left:50%;transform:translateX(-50%);background:#081B54;color:#fff;padding:10px 16px;border-radius:999px;font-size:12.5px;font-weight:700;z-index:95;display:none;box-shadow:0 10px 25px rgba(0,0,0,.38);border:1px solid rgba(255,210,94,.4);}
 </style>
 </head>
 <body>
 <div class="shell">
-  <!-- Smart OS Store Banner -->
-  <div class="smart-bar" id="smartBar">
+  <!-- Smart OS Banner -->
+  <div class="smart-bar">
     <img class="smart-ico" src="/assets/app-icon.png" alt="DC+">
     <div class="smart-meta">
       <div class="smart-t" id="smartTitle">DrycleanPlus+ App Preview</div>
-      <div class="smart-s" id="smartSub">Order in browser or get full Loyalty Card in app</div>
+      <div class="smart-s" id="smartSub">Book &amp; manage orders or install native app</div>
     </div>
-    <div id="smartActions"></div>
+    <div id="smartActions" style="display:flex;gap:6px;align-items:center;"></div>
   </div>
 
-  <!-- Header -->
-  <div class="hdr">
-    <div class="hdr-top">
-      <div class="brand">
-        <div class="dc-badge">DC<span>+</span></div>
-        <div class="wordmark"><span class="g">Dryclean</span><span class="r">Plus+</span></div>
-      </div>
-      <div class="live-pill">Instant Preview</div>
+  <!-- App Header (always matches HomeScreen top) -->
+  <div class="app-top">
+    <div class="brand-pill" onclick="switchTab('home')" style="cursor:pointer;">
+      <div class="dc-badge">DC<span>+</span></div>
+      <div class="wordmark"><span class="g">Dryclean</span><span class="r">Plus+</span></div>
     </div>
-    <div class="hero-shop">
-      <img src="/assets/shopfront.jpg" alt="DrycleanPlus">
-      <div class="hero-shop-ov">
-        <h1>Doorstep Laundry &amp; Dry Cleaning</h1>
-        <p>Free collection &amp; delivery on £20+ · 24–48h turnaround</p>
-      </div>
+    <div class="top-right">
+      <a class="site-mini" href="${SITE_URL}" target="_blank" rel="noopener">drycleanplus.co.uk ↗</a>
+      <button class="bell-btn" onclick="switchTab('orders')" title="Track & Notifications">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="bell-dot"></span>
+      </button>
     </div>
+  </div>
+
+  <div class="greet">
+    <small>Hi there 👋 Schedule pickup in seconds</small>
+    <b id="pageHeading">Home</b>
   </div>
 
   <div class="main">
-    <!-- TAB 1: HOME -->
+    <!-- VIEW 1: HOME (Matches HomeScreen) -->
     <div class="view on" id="view-home">
+      <div class="hero-card" onclick="openServiceOverview('Dry Cleaning')">
+        <div style="flex:1;min-width:0;">
+          <div class="hero-badge">⚡ 24H EXPRESS SERVICE</div>
+          <div class="hero-h">Fresh Clothes,<span>To Your Door.</span></div>
+          <p class="hero-p">Free collection &amp; delivery on orders £20+</p>
+          <button class="hero-cta" type="button" onclick="event.stopPropagation();switchTab('book')">Book now →</button>
+        </div>
+        <img class="hero-img" src="/assets/hero-brand.webp" alt="DrycleanPlus">
+      </div>
+
+      <!-- Loyalty Mini Card -->
       <div class="loyalty-card">
-        <div class="l-badge">★ VIP LOYALTY PASS</div>
-        <div class="l-title">Every 5th Order Unlocks Free Credit</div>
-        <p class="l-sub">Collect stamps on every paid order &amp; redeem free cleaning credit in checkout. Install the app to sync your personal card!</p>
+        <div class="l-top">
+          <span class="l-badge">★ VIP LOYALTY PASS</span>
+          <button class="l-link" onclick="showLoyaltyInfo()">How it works →</button>
+        </div>
+        <div class="l-title">5th Order Unlocks Free Credit</div>
+        <p class="l-sub">Every paid order adds a stamp &amp; builds free cleaning credit (round total ÷ 5).</p>
         <div class="stamps">
           <div class="st on">✓ 1</div>
           <div class="st on">✓ 2</div>
           <div class="st on">✓ 3</div>
-          <div class="st">4</div>
+          <div class="st on">✓ 4</div>
           <div class="st">🎁</div>
         </div>
-        <button class="cta-yellow" onclick="switchTab('book')">
-          <span>Start Instant Booking</span><span>→</span>
-        </button>
       </div>
 
-      <div class="grid2">
-        <div class="mini-feat"><b>⚡ Quick Bag Estimate</b><span>No counting needed — our facility prices items for your approval.</span></div>
-        <div class="mini-feat"><b>💳 Pay Later or Card</b><span>Pay on delivery (card/cash) or online securely via SumUp.</span></div>
-        <div class="mini-feat"><b>🚐 Live Van Tracking</b><span>Watch your driver arrive in real time on the map.</span></div>
-        <div class="mini-feat"><b>📦 Save up to 15%</b><span>Discounted prepaid bundles &amp; WELCOME20 first-order code.</span></div>
+      <!-- Getting Started Card (_buildCard1GettingStarted) -->
+      <div class="blue-card" onclick="openServiceOverview('Dry Cleaning')">
+        <div style="flex:1;">
+          <h3>Getting started?</h3>
+          <p>Explore service overview, itemized prices &amp; how DrycleanPlus works.</p>
+          <button class="white-btn" type="button">Start now</button>
+        </div>
+        <img src="/assets/app-icon.png" width="56" height="56" style="border-radius:16px;" alt="">
       </div>
 
-      <div class="card">
-        <div style="font-size:14px;font-weight:800;margin-bottom:4px;">UK Regional Collection Hubs</div>
-        <div style="font-size:12px;color:var(--mut);">Free pickup &amp; return within 0–20 miles of our 4 regional hubs:</div>
-        <div class="hub-pills">
-          <span class="pill">West Midlands (Walsall &amp; Birmingham)</span>
-          <span class="pill">Nottinghamshire (Newark &amp; Nottingham)</span>
-          <span class="pill">South Yorkshire (Barnsley &amp; Sheffield)</span>
-          <span class="pill">Teesside &amp; Durham (Stockton)</span>
+      <!-- Prepaid & Membership Quick Strip -->
+      <div class="wcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b style="font-size:15px;">Explore Services &amp; Track</b>
+          <a href="${SITE_URL}/track" target="_blank" rel="noopener" style="font-size:12px;font-weight:800;color:var(--blue);text-decoration:none;">Track on Website ↗</a>
+        </div>
+        <div class="svc-grid">
+          <button class="svc-tile" onclick="openServiceOverview('Dry Cleaning')"><b>Dry Cleaning</b><span>Suits, dresses &amp; coats</span></button>
+          <button class="svc-tile" onclick="openServiceOverview('Wash & Iron')"><b>Wash &amp; Iron</b><span>Hung shirts &amp; trousers</span></button>
+          <button class="svc-tile" onclick="openServiceOverview('Wash & Fold Laundry')"><b>Wash &amp; Fold</b><span>By-the-bag everyday</span></button>
+          <button class="svc-tile" onclick="openServiceOverview('Duvets & Bedding')"><b>Duvets &amp; Linen</b><span>Sanitized bedding care</span></button>
         </div>
       </div>
 
-      <div class="card" style="text-align:center;">
-        <div style="font-size:14px;font-weight:800;margin-bottom:6px;">Want Live Push Alerts &amp; Loyalty Stamps?</div>
-        <div style="font-size:12px;color:var(--mut);margin-bottom:12px;">Download DrycleanPlus+ free for iPhone or Android:</div>
+      <div class="wcard" style="text-align:center;">
+        <div style="font-size:14px;font-weight:800;margin-bottom:4px;">Want Push Alerts &amp; Your Live Loyalty Card?</div>
+        <div style="font-size:11.5px;color:var(--mut);margin-bottom:10px;">Available on iOS App Store &amp; Android Google Play</div>
         <div class="row-inline">
-          <a class="cta-outline" href="${APP_STORE_URL}" target="_blank" rel="noopener">
-            <img src="/assets/apple-badge.png" width="16" height="16" alt=""> App Store
-          </a>
-          <a class="cta-outline" href="${PLAY_STORE_URL}" target="_blank" rel="noopener">
-            <img src="/assets/play-icon.png" width="16" height="16" alt=""> Google Play
-          </a>
+          <a class="cta-outline" href="${APP_STORE_URL}" target="_blank" rel="noopener"><img src="/assets/apple-badge.png" width="15" height="15" alt=""> App Store</a>
+          <a class="cta-outline" href="${PLAY_STORE_URL}" target="_blank" rel="noopener"><img src="/assets/play-icon.png" width="15" height="15" alt=""> Google Play</a>
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: PRICES -->
-    <div class="view" id="view-prices">
-      <div class="card" style="padding:12px 14px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;">
+    <!-- VIEW 2: SERVICE OVERVIEW (Interactive replica of ServiceOverviewScreen) -->
+    <div class="view" id="view-overview">
+      <div class="wcard">
+        <button onclick="switchTab('home')" style="border:0;background:#EEF4FF;color:var(--blue);font-family:inherit;font-size:12px;font-weight:800;padding:6px 11px;border-radius:999px;cursor:pointer;margin-bottom:10px;">← Back to Home</button>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
           <div>
-            <div style="font-size:15px;font-weight:800;">Live Service Menu</div>
-            <div style="font-size:11.5px;color:var(--mut);">Tap + to add garments, or book a Quick Bag</div>
+            <div style="font-size:19px;font-weight:900;" id="ovTitle">Dry Cleaning</div>
+            <div style="font-size:12px;color:var(--mut);" id="ovDesc">Collected, professionally cleaned &amp; returned to your door</div>
           </div>
           <button class="qbtn add" style="width:auto;padding:0 12px;font-size:11.5px;" onclick="selectQuickBag()">Quick Bag</button>
         </div>
-        <div class="cats" id="catTabs"></div>
-        <div id="catalogList">Loading live prices...</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0;text-align:center;">
+          <div style="background:#F5F8FF;border-radius:12px;padding:9px 6px;"><b style="font-size:11.5px;display:block;">1. Collect</b><span style="font-size:10.5px;color:var(--mut);">From your door</span></div>
+          <div style="background:#F5F8FF;border-radius:12px;padding:9px 6px;"><b style="font-size:11.5px;display:block;">2. Clean</b><span style="font-size:10.5px;color:var(--mut);">Eco-safe 24h care</span></div>
+          <div style="background:#F5F8FF;border-radius:12px;padding:9px 6px;"><b style="font-size:11.5px;display:block;">3. Deliver</b><span style="font-size:10.5px;color:var(--mut);">Fresh &amp; pressed</span></div>
+        </div>
+        <div id="ovItems"></div>
+        <label class="fl">Special Cleaning Instructions</label>
+        <textarea class="fi" id="ovNotes" rows="2" placeholder="Stains, delicate trims, folding preference..."></textarea>
+        <div style="height:10px"></div>
+        <button class="cta-yellow" onclick="proceedFromOverview()">Continue to Book →</button>
       </div>
     </div>
 
-    <!-- TAB 3: BOOK ORDER -->
+    <!-- VIEW 3: PRICES (Matches PricesScreen) -->
+    <div class="view" id="view-prices">
+      <div class="wcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <div>
+            <b style="font-size:16px;">Live Price List</b>
+            <div style="font-size:11.5px;color:var(--mut);">Synced live with DrycleanPlus catalog</div>
+          </div>
+          <button class="qbtn add" style="width:auto;padding:0 12px;font-size:11.5px;" onclick="selectQuickBag()">Quick Bag</button>
+        </div>
+        <input class="fi" id="priceSearch" placeholder="Search garments (e.g. suit, shirt, duvet)..." oninput="renderCatalog()" style="margin-bottom:10px;">
+        <div class="cats" id="catTabs"></div>
+        <div id="catalogList">Loading prices...</div>
+      </div>
+    </div>
+
+    <!-- VIEW 4: PREPAID PACKS (Matches PrepaidPacksScreen) -->
+    <div class="view" id="view-prepaid">
+      <div class="wcard">
+        <b style="font-size:16px;">Prepaid Credit Packs</b>
+        <div style="font-size:12px;color:var(--mut);margin-bottom:10px;">Save up to 15% on regular laundry &amp; dry cleaning items</div>
+        <div id="prepaidList">Loading packs...</div>
+      </div>
+    </div>
+
+    <!-- VIEW 5: BOOK NOW (Realtime Firestore Order Creation) -->
     <div class="view" id="view-book">
-      <div class="card">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div style="font-size:16px;font-weight:800;">Book Collection &amp; Delivery</div>
-          <span class="pill" id="bagModePill">Quick Bag Estimate</span>
+      <div class="wcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <b style="font-size:17px;">Book Pickup &amp; Delivery</b>
+          <span class="pill" id="bagModePill">Quick Bag</span>
         </div>
 
-        <label class="fl">Service Mode</label>
+        <label class="fl">Order Type</label>
         <div class="row-inline">
-          <button class="cat-btn on" id="modeQuickBtn" type="button" onclick="setOrderMode('quick')">Quick Bag (Facility Counts)</button>
-          <button class="cat-btn" id="modeItemsBtn" type="button" onclick="switchTab('prices')">Pick Items (<span id="bagCountTxt">0</span>)</button>
+          <button class="cat-btn on" id="modeQuickBtn" type="button" onclick="setOrderMode('quick')">Quick Bag (Estimate)</button>
+          <button class="cat-btn" id="modeItemsBtn" type="button" onclick="switchTab('prices')">Selected Items (<span id="bagCountTxt">0</span>)</button>
         </div>
-
         <div id="selectedBagSummary" style="margin-top:8px;font-size:12px;color:var(--mut);"></div>
 
         <div id="quickServicesWrap">
-          <label class="fl">What are we cleaning?</label>
+          <label class="fl">Service Category</label>
           <select class="fi" id="quickServiceSelect">
             <option>Dry Cleaning</option>
             <option>Wash &amp; Iron</option>
@@ -306,17 +404,17 @@ function buildWebPreviewHtml({ platform }) {
           </select>
         </div>
 
-        <label class="fl">Postcode &amp; Pickup Address</label>
+        <label class="fl">UK Postcode &amp; Pickup Address</label>
         <div class="row-inline">
           <input class="fi" id="fPostcode" placeholder="e.g. NG24 1ES" style="text-transform:uppercase;">
           <button type="button" class="qbtn add" style="width:auto;padding:0 14px;height:42px;font-size:12px;flex-shrink:0;" onclick="lookupPostcode()">Find</button>
         </div>
         <div style="height:8px"></div>
-        <input class="fi" id="fLine1" placeholder="House no. & street address">
+        <input class="fi" id="fLine1" placeholder="House no. &amp; street address">
         <div style="height:8px"></div>
         <input class="fi" id="fCity" placeholder="Town / City (e.g. Newark, Birmingham, Sheffield)">
 
-        <label class="fl">Collection Date &amp; Time</label>
+        <label class="fl">Collection Slot</label>
         <div class="row-inline">
           <select class="fi" id="fColDate"></select>
           <select class="fi" id="fColTime">
@@ -327,7 +425,7 @@ function buildWebPreviewHtml({ platform }) {
           </select>
         </div>
 
-        <label class="fl">Delivery Date &amp; Time</label>
+        <label class="fl">Delivery Slot</label>
         <div class="row-inline">
           <select class="fi" id="fDelDate"></select>
           <select class="fi" id="fDelTime">
@@ -338,7 +436,7 @@ function buildWebPreviewHtml({ platform }) {
           </select>
         </div>
 
-        <label class="fl">Contact Info</label>
+        <label class="fl">Your Contact Details</label>
         <div class="row-inline">
           <input class="fi" id="fFirst" placeholder="First name">
           <input class="fi" id="fLast" placeholder="Last name">
@@ -346,48 +444,63 @@ function buildWebPreviewHtml({ platform }) {
         <div style="height:8px"></div>
         <input class="fi" id="fPhone" type="tel" placeholder="UK Mobile (e.g. 07424 866802)">
         <div style="height:8px"></div>
-        <input class="fi" id="fEmail" type="email" placeholder="Email (for receipt & invoice)">
+        <input class="fi" id="fEmail" type="email" placeholder="Email (for receipt &amp; invoice)">
 
-        <label class="fl">Garment / Driver Notes (Optional)</label>
-        <textarea class="fi" id="fNotes" rows="2" placeholder="Stain notes, gate code, or leave on porch..."></textarea>
+        <label class="fl">Garment / Driver Notes</label>
+        <textarea class="fi" id="fNotes" rows="2" placeholder="Stains, flat number, or doorstep instructions..."></textarea>
 
-        <label class="fl">Payment Option</label>
+        <label class="fl">Payment Method</label>
         <select class="fi" id="fPayMethod">
           <option value="cod">Pay on delivery (Card or Cash)</option>
           <option value="sumup">Pay now by card (SumUp)</option>
         </select>
 
         <div style="margin:12px 0;padding:10px 12px;border-radius:12px;background:#EEF4FF;display:flex;justify-content:space-between;align-items:center;">
-          <span style="font-size:12.5px;font-weight:700;color:var(--ink);">Estimated Total (incl. £2.99 service fee)</span>
+          <span style="font-size:12px;font-weight:700;">Total (incl. £2.99 service fee)</span>
           <b style="font-size:16px;color:var(--blue);" id="bookTotalTxt">£2.99 + items</b>
         </div>
 
-        <button class="cta-yellow" id="placeOrderBtn" type="button" onclick="submitOrder()">
-          CONFIRM BOOKING →
-        </button>
+        <button class="cta-yellow" id="placeOrderBtn" type="button" onclick="submitOrder()">CONFIRM ORDER →</button>
       </div>
     </div>
 
-    <!-- TAB 4: ORDERS / MANAGE -->
+    <!-- VIEW 6: MORE / ORDERS / WEBSITE CONNECT (Matches MoreScreen + OrdersScreen) -->
     <div class="view" id="view-orders">
-      <div class="card">
-        <div style="font-size:16px;font-weight:800;margin-bottom:4px;">Track &amp; Manage Your Order</div>
-        <div style="font-size:12px;color:var(--mut);margin-bottom:10px;">Enter your Order ID (e.g. DCP-123456) and mobile number</div>
+      <div class="wcard">
+        <b style="font-size:16.5px;">Track &amp; Manage Your Order</b>
+        <div style="font-size:12px;color:var(--mut);margin:3px 0 10px;">Live Firestore status, bill approval &amp; booking controls</div>
         <input class="fi" id="trackOrderId" placeholder="Order ID (e.g. DCP-123456)" style="text-transform:uppercase;">
         <div style="height:8px"></div>
         <div class="row-inline">
-          <input class="fi" id="trackPhone" type="tel" placeholder="Mobile number used on order">
+          <input class="fi" id="trackPhone" type="tel" placeholder="Mobile number on order">
           <button class="cta-blue" style="width:auto;padding:11px 18px;flex-shrink:0;" onclick="lookupOrder()">Track</button>
         </div>
       </div>
 
       <div id="orderResults"></div>
 
-      <div class="card" style="text-align:center;">
-        <div style="font-size:13px;font-weight:800;margin-bottom:8px;">Need Instant Support?</div>
-        <div class="row-inline">
-          <a class="cta-outline" href="tel:${SUPPORT_PHONE}">Call Support</a>
-          <a class="cta-outline" href="${SUPPORT_WA}" target="_blank" rel="noopener">WhatsApp Us</a>
+      <div class="wcard">
+        <b style="font-size:15px;">Connected DrycleanPlus+ Website</b>
+        <div style="font-size:12px;color:var(--mut);margin:3px 0 10px;">Jump straight to our main website pages anytime:</div>
+        <div class="svc-grid">
+          <a class="cta-outline" href="${SITE_URL}/book" target="_blank" rel="noopener">Website Book ↗</a>
+          <a class="cta-outline" href="${SITE_URL}/prices" target="_blank" rel="noopener">Website Prices ↗</a>
+          <a class="cta-outline" href="${SITE_URL}/orders" target="_blank" rel="noopener">My Web Orders ↗</a>
+          <a class="cta-outline" href="${SITE_URL}/track" target="_blank" rel="noopener">Website Track ↗</a>
+        </div>
+      </div>
+
+      <div class="wcard">
+        <b style="font-size:14.5px;">UK Collection Hubs &amp; Support</b>
+        <div class="hub-pills">
+          <span class="pill">West Midlands</span>
+          <span class="pill">Nottinghamshire</span>
+          <span class="pill">South Yorkshire</span>
+          <span class="pill">Teesside &amp; Durham</span>
+        </div>
+        <div class="row-inline" style="margin-top:12px;">
+          <a class="cta-outline" href="tel:${SUPPORT_PHONE}">Call ${SUPPORT_PHONE}</a>
+          <a class="cta-outline" href="${SUPPORT_WA}" target="_blank" rel="noopener">WhatsApp</a>
         </div>
       </div>
     </div>
@@ -397,30 +510,36 @@ function buildWebPreviewHtml({ platform }) {
   <div class="bag-float" id="bagFloat">
     <div>
       <div style="font-size:12px;font-weight:800;" id="bagFloatTitle">0 items selected</div>
-      <div style="font-size:11px;color:#BAE6FD;" id="bagFloatSub">Tap to complete booking</div>
+      <div style="font-size:11px;color:#BAE6FD;" id="bagFloatSub">Ready to schedule pickup</div>
     </div>
     <button class="cta-yellow" style="width:auto;padding:8px 14px;font-size:12.5px;" onclick="switchTab('book')">Checkout →</button>
   </div>
 
-  <!-- Bottom Tab Navigation -->
-  <nav class="tabs">
-    <button class="tab on" id="tab-home" onclick="switchTab('home')">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 4 9v12h5v-7h6v7h5V9z"/></svg>
-      Home
+  <!-- Exact 5-Item _HomeHtmlFooter matching Flutter app -->
+  <div class="footer-wrap">
+    <button class="f-fab" onclick="switchTab('book')" aria-label="Book now">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
     </button>
-    <button class="tab" id="tab-prices" onclick="switchTab('prices')">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-2.28A2 2 0 0 0 22 15V9a2 2 0 0 0-1-1.72zM20 9v6h-7V9h7zM5 19V5h14v2h-6c-1.1 0-2 .9-2 2v6c0 1.1.9 2 2 2h6v2H5z"/></svg>
-      Prices
-    </button>
-    <button class="tab tab-book" id="tab-book" onclick="switchTab('book')">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
-      Book
-    </button>
-    <button class="tab" id="tab-orders" onclick="switchTab('orders')">
-      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
-      Orders
-    </button>
-  </nav>
+    <nav class="footer-bar">
+      <button class="f-tab on" id="tab-home" onclick="switchTab('home')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 4 9v12h5v-7h6v7h5V9z"/></svg>
+        Home
+      </button>
+      <button class="f-tab" id="tab-prices" onclick="switchTab('prices')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z"/></svg>
+        Prices
+      </button>
+      <div class="f-center" onclick="switchTab('book')"><span>Book now</span></div>
+      <button class="f-tab" id="tab-prepaid" onclick="switchTab('prepaid')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M21 7.28V5c0-1.1-.9-2-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2v-2.28A2 2 0 0 0 22 15V9a2 2 0 0 0-1-1.72zM20 9v6h-7V9h7z"/></svg>
+        Prepaid
+      </button>
+      <button class="f-tab" id="tab-orders" onclick="switchTab('orders')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+        More
+      </button>
+    </nav>
+  </div>
 </div>
 <div class="toast" id="toast"></div>
 
@@ -431,8 +550,9 @@ const PLAY_STORE_URL = ${JSON.stringify(PLAY_STORE_URL)};
 const SUMUP_PAY_URL = ${JSON.stringify(SUMUP_PAY_URL)};
 
 let catalog = [];
+let prepaidPacks = [];
 let activeCatIdx = 0;
-let bag = {}; // key: "cat|name" -> {category, itemType, unitPrice, priceLabel, qty}
+let bag = {};
 let orderMode = 'quick';
 
 function showToast(msg){
@@ -448,14 +568,14 @@ function initSmartBanner(){
   const s = document.getElementById('smartSub');
   if(PLATFORM === 'ios'){
     t.textContent = 'DrycleanPlus+ for iPhone';
-    s.textContent = 'Use instant preview below or download iOS app';
+    s.textContent = 'Instant browser preview · Get full iOS app';
     acts.innerHTML = '<a class="store-btn" href="'+APP_STORE_URL+'" target="_blank" rel="noopener"><img src="/assets/apple-badge.png" alt="">App Store</a>';
   } else if(PLATFORM === 'android'){
     t.textContent = 'DrycleanPlus+ for Android';
-    s.textContent = 'Order in browser or get the Android app';
+    s.textContent = 'Instant browser preview · Get Android app';
     acts.innerHTML = '<a class="store-btn" href="'+PLAY_STORE_URL+'" target="_blank" rel="noopener"><img src="/assets/play-icon.png" alt="">Google Play</a>';
   } else {
-    acts.innerHTML = '<div class="store-dual"><a class="store-btn" href="'+APP_STORE_URL+'" target="_blank" rel="noopener"><img src="/assets/apple-badge.png" alt="">iOS</a><a class="store-btn" href="'+PLAY_STORE_URL+'" target="_blank" rel="noopener"><img src="/assets/play-icon.png" alt="">Android</a></div>';
+    acts.innerHTML = '<a class="store-btn" href="'+APP_STORE_URL+'" target="_blank" rel="noopener"><img src="/assets/apple-badge.png" alt="">iOS</a><a class="store-btn" href="'+PLAY_STORE_URL+'" target="_blank" rel="noopener"><img src="/assets/play-icon.png" alt="">Android</a>';
   }
 }
 
@@ -476,14 +596,53 @@ function populateDates(){
   dSel.selectedIndex = 1;
 }
 
+const TITLES = {home:'Home',overview:'Service Overview',prices:'Prices',prepaid:'Prepaid Packs',book:'Book Now',orders:'Orders & More'};
 function switchTab(name){
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
-  document.querySelectorAll('.tab').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.f-tab').forEach(b => b.classList.remove('on'));
   document.getElementById('view-'+name).classList.add('on');
-  document.getElementById('tab-'+name).classList.add('on');
+  const tabBtn = document.getElementById('tab-'+name);
+  if(tabBtn) tabBtn.classList.add('on');
+  document.getElementById('pageHeading').textContent = TITLES[name] || 'DrycleanPlus+';
   window.scrollTo({top:0,behavior:'smooth'});
   if(name==='book') refreshBookSummary();
   if(name==='orders') loadSavedOrder();
+}
+
+function openServiceOverview(svcName){
+  const matchIdx = catalog.findIndex(c => c.name.toLowerCase().includes(svcName.toLowerCase().split(' ')[0]));
+  const svc = catalog[matchIdx >= 0 ? matchIdx : 0] || {name:svcName, description:'Professional garment care', items:[]};
+  document.getElementById('ovTitle').textContent = svc.name;
+  document.getElementById('ovDesc').textContent = svc.description || 'Collected, cleaned & delivered back to your door.';
+  const sel = document.getElementById('quickServiceSelect');
+  for(let i=0;i<sel.options.length;i++){
+    if(sel.options[i].text.toLowerCase().includes(svc.name.toLowerCase().split(' ')[0])){ sel.selectedIndex = i; break; }
+  }
+  renderOverviewItems(svc);
+  switchTab('overview');
+}
+
+function renderOverviewItems(svc){
+  const el = document.getElementById('ovItems');
+  const items = Array.isArray(svc.items) ? svc.items : [];
+  el.innerHTML = items.map(it => {
+    const key = svc.name+'|'+it.name;
+    const qty = (bag[key] && bag[key].qty) || 0;
+    const priceNum = parseFloat(String(it.price||'0').replace(/[^0-9.]/g,'')) || 0;
+    return '<div class="item-row">'+
+      '<div style="flex:1;"><b style="font-size:13px;">'+esc(it.name)+'</b><div style="font-size:12px;font-weight:800;color:var(--blue);">£'+priceNum.toFixed(2)+'</div></div>'+
+      '<div class="qty-box">'+(qty>0?'<button class="qbtn" onclick="adjBag(\\''+escAttr(key)+'\\',-1,true)">−</button><b>'+qty+'</b>':'')+'<button class="qbtn add" onclick="addBag(\\''+escAttr(svc.name)+'\\',\\''+escAttr(it.name)+'\\','+priceNum+',true)">+</button></div></div>';
+  }).join('');
+}
+
+function proceedFromOverview(){
+  const n = document.getElementById('ovNotes').value.trim();
+  if(n && !document.getElementById('fNotes').value.trim()) document.getElementById('fNotes').value = n;
+  switchTab('book');
+}
+
+function showLoyaltyInfo(){
+  showToast('Collect 5 paid orders in the app to unlock free cleaning credit = average spend!');
 }
 
 async function loadCatalog(){
@@ -491,63 +650,89 @@ async function loadCatalog(){
     const r = await fetch('/api/public/catalog');
     const j = await r.json();
     catalog = Array.isArray(j.services) ? j.services : [];
-  }catch(_){ catalog = []; }
+    prepaidPacks = Array.isArray(j.prepaidPacks) ? j.prepaidPacks : [];
+  }catch(_){ catalog = []; prepaidPacks = []; }
   renderCatalog();
+  renderPrepaid();
 }
 
 function renderCatalog(){
   const tabsEl = document.getElementById('catTabs');
   const listEl = document.getElementById('catalogList');
+  const q = (document.getElementById('priceSearch')?.value || '').trim().toLowerCase();
   if(!catalog.length){ listEl.textContent = 'No services found.'; return; }
   if(activeCatIdx >= catalog.length) activeCatIdx = 0;
   tabsEl.innerHTML = catalog.map((c,i) =>
     '<button class="cat-btn '+(i===activeCatIdx?'on':'')+'" onclick="activeCatIdx='+i+';renderCatalog()">'+esc(c.name)+'</button>'
   ).join('');
-  const cur = catalog[activeCatIdx];
-  const items = Array.isArray(cur.items) ? cur.items : [];
-  listEl.innerHTML = items.map(it => {
-    const key = cur.name+'|'+it.name;
+
+  let rows = [];
+  if(q){
+    catalog.forEach(c => (c.items||[]).forEach(it => {
+      if(it.name.toLowerCase().includes(q) || c.name.toLowerCase().includes(q)) rows.push({cat:c.name, it});
+    }));
+  } else {
+    const cur = catalog[activeCatIdx];
+    rows = (cur.items||[]).map(it => ({cat:cur.name, it}));
+  }
+  listEl.innerHTML = rows.length ? rows.map(({cat, it}) => {
+    const key = cat+'|'+it.name;
     const qty = (bag[key] && bag[key].qty) || 0;
     const priceNum = parseFloat(String(it.price||'0').replace(/[^0-9.]/g,'')) || 0;
     return '<div class="item-row">'+
       '<div style="min-width:0;flex:1;">'+
         '<div style="font-size:13.5px;font-weight:700;color:var(--ink);">'+esc(it.name)+'</div>'+
-        '<div style="font-size:12px;font-weight:800;color:var(--blue);">£'+priceNum.toFixed(2)+'</div>'+
+        '<div style="font-size:12px;font-weight:800;color:var(--blue);">£'+priceNum.toFixed(2)+(q?' · <span style="color:var(--mut);font-weight:600;">'+esc(cat)+'</span>':'')+'</div>'+
       '</div>'+
-      '<div class="qty-box">'+
-        (qty>0 ? '<button class="qbtn" onclick="adjBag(\\''+escAttr(key)+'\\',-1)">−</button><b style="min-width:18px;text-align:center;">'+qty+'</b>' : '')+
-        '<button class="qbtn add" onclick="addBag(\\''+escAttr(cur.name)+'\\',\\''+escAttr(it.name)+'\\','+priceNum+')">+</button>'+
-      '</div></div>';
+      '<div class="qty-box">'+(qty>0?'<button class="qbtn" onclick="adjBag(\\''+escAttr(key)+'\\',-1)">−</button><b style="min-width:18px;text-align:center;">'+qty+'</b>':'')+'<button class="qbtn add" onclick="addBag(\\''+escAttr(cat)+'\\',\\''+escAttr(it.name)+'\\','+priceNum+')">+</button></div></div>';
+  }).join('') : '<div style="padding:14px 0;color:var(--mut);font-size:13px;">No matching items found.</div>';
+}
+
+function renderPrepaid(){
+  const box = document.getElementById('prepaidList');
+  if(!prepaidPacks.length){ box.textContent = 'No prepaid packs found.'; return; }
+  box.innerHTML = prepaidPacks.map(p => {
+    const opts = (p.discounts||[]).map(d => {
+      const priceNum = parseFloat(String(d.new||'0').replace(/[^0-9.]/g,'')) || 0;
+      return '<div style="background:#F4F8FF;border:1.5px solid #DCE7FC;border-radius:14px;padding:11px;margin-top:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">'+
+        '<div><b style="font-size:13.5px;">'+esc(d.count+' '+d.label)+'</b> <span class="pill">'+esc(d.off)+' OFF</span><div style="font-size:11.5px;color:var(--mut);"><s style="opacity:.7;">£'+esc(d.old)+'</s> → <b style="color:var(--blue);">£'+priceNum.toFixed(2)+'</b></div></div>'+
+        '<button class="qbtn add" style="width:auto;padding:0 12px;font-size:12px;" onclick="bookPack(\\''+escAttr(p.name)+'\\',\\''+escAttr(d.count+' '+d.label)+'\\','+priceNum+')">Book Pack</button></div>';
+    }).join('');
+    return '<div style="padding:10px 0;border-bottom:1px solid #EEF3FC;"><b style="font-size:14.5px;">'+esc(p.name)+'</b><div style="font-size:11.5px;color:var(--mut);">'+esc(p.description)+'</div>'+opts+'</div>';
   }).join('');
 }
 
-function addBag(cat, name, unitPrice){
+function bookPack(packName, label, priceNum){
+  bag = {};
+  const key = 'Prepaid Pack|'+packName+' - '+label;
+  bag[key] = {category:'Prepaid Pack', itemType:packName+' - '+label, unitPrice:priceNum, qty:1};
+  orderMode = 'items';
+  updateBagIndicators();
+  switchTab('book');
+}
+
+function addBag(cat, name, unitPrice, fromOv){
   const key = cat+'|'+name;
   if(!bag[key]) bag[key] = {category:cat, itemType:name, unitPrice, qty:0};
   bag[key].qty++;
   orderMode = 'items';
   renderCatalog();
+  if(fromOv){ const svc = catalog.find(c => c.name===cat); if(svc) renderOverviewItems(svc); }
   updateBagIndicators();
 }
-function adjBag(key, delta){
+function adjBag(key, delta, fromOv){
   if(!bag[key]) return;
   bag[key].qty += delta;
   if(bag[key].qty <= 0) delete bag[key];
   if(Object.keys(bag).length === 0) orderMode = 'quick';
   renderCatalog();
+  if(fromOv){ const cat = key.split('|')[0]; const svc = catalog.find(c => c.name===cat); if(svc) renderOverviewItems(svc); }
   updateBagIndicators();
 }
 function selectQuickBag(){
-  bag = {};
-  orderMode = 'quick';
-  renderCatalog();
-  updateBagIndicators();
-  switchTab('book');
+  bag = {}; orderMode = 'quick'; renderCatalog(); updateBagIndicators(); switchTab('book');
 }
-function setOrderMode(m){
-  orderMode = m;
-  refreshBookSummary();
-}
+function setOrderMode(m){ orderMode = m; refreshBookSummary(); }
 
 function getBagStats(){
   let count=0, sub=0;
@@ -572,7 +757,7 @@ function updateBagIndicators(){
 function refreshBookSummary(){
   const {count, sub} = getBagStats();
   const isItems = orderMode === 'items' && count > 0;
-  document.getElementById('bagModePill').textContent = isItems ? (count+' Items Selected') : 'Quick Bag Estimate';
+  document.getElementById('bagModePill').textContent = isItems ? (count+' Items') : 'Quick Bag';
   document.getElementById('quickServicesWrap').style.display = isItems ? 'none' : 'block';
   document.getElementById('modeQuickBtn').classList.toggle('on', !isItems);
   document.getElementById('modeItemsBtn').classList.toggle('on', isItems);
@@ -646,7 +831,7 @@ async function submitOrder(){
   }catch(err){
     showToast(err.message || 'Booking failed');
   }finally{
-    btn.disabled = false; btn.textContent = 'CONFIRM BOOKING →';
+    btn.disabled = false; btn.textContent = 'CONFIRM ORDER →';
   }
 }
 
@@ -682,8 +867,8 @@ async function lookupOrder(){
   const q = document.getElementById('trackOrderId').value.trim();
   const phone = document.getElementById('trackPhone').value.trim();
   const box = document.getElementById('orderResults');
-  if(!q || !phone){ box.innerHTML = '<div class="card" style="font-size:12.5px;color:var(--mut);">Enter both your Order ID and mobile number to view &amp; manage your order.</div>'; return; }
-  box.innerHTML = '<div class="card">Searching...</div>';
+  if(!q || !phone){ box.innerHTML = ''; return; }
+  box.innerHTML = '<div class="wcard">Searching...</div>';
   try{
     const r = await fetch('/api/public/orders?orderId='+encodeURIComponent(q)+'&phone='+encodeURIComponent(phone));
     const j = await r.json();
@@ -693,7 +878,7 @@ async function lookupOrder(){
     const cur = stepIndexOf(norm);
     const cancelled = norm.includes('cancel');
     const needsApproval = norm === 'awaiting_approval';
-    box.innerHTML = '<div class="card">'+
+    box.innerHTML = '<div class="wcard">'+
       '<div style="display:flex;justify-content:space-between;align-items:center;">'+
         '<b style="font-size:17px;">'+esc(o.orderId)+'</b>'+
         '<span class="pill" style="'+(cancelled?'background:#FEE2E2;color:#B91C1C;':'')+'">'+esc(o.statusLabel)+'</span>'+
@@ -705,7 +890,7 @@ async function lookupOrder(){
       (norm==='pending' ? '<button class="cta-outline" style="margin-top:8px;color:#B91C1C;border-color:#FECACA;" onclick="cancelOrder(\\''+escAttr(o.docId)+'\\')">Cancel Booking</button>' : '')+
     '</div>';
   }catch(err){
-    box.innerHTML = '<div class="card" style="color:#B91C1C;font-size:13px;font-weight:700;">'+esc(err.message)+'</div>';
+    box.innerHTML = '<div class="wcard" style="color:#B91C1C;font-size:13px;font-weight:700;">'+esc(err.message)+'</div>';
   }
 }
 
@@ -754,19 +939,29 @@ function registerWebPreviewRoutes(app, db, emailHelpers = {}) {
   app.get('/qr', handleEntry);
 
   app.get('/api/public/catalog', async (_req, res) => {
+    let services = DEFAULT_CATALOG;
+    let prepaidPacks = DEFAULT_PREPAID;
     try {
       const snap = await db.collection('services').get();
-      if (snap.empty) {
-        return res.json({ services: DEFAULT_CATALOG });
+      if (!snap.empty) {
+        const docs = snap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((d) => d.id !== '--indexes--' && d.isActive !== false && Array.isArray(d.items) && d.items.length > 0)
+          .sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
+        if (docs.length) services = docs;
       }
-      const docs = snap.docs
-        .map((d) => ({ id: d.id, ...d.data() }))
-        .filter((d) => d.id !== '--indexes--' && d.isActive !== false && Array.isArray(d.items) && d.items.length > 0)
-        .sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
-      return res.json({ services: docs.length ? docs : DEFAULT_CATALOG });
-    } catch (e) {
-      return res.json({ services: DEFAULT_CATALOG });
-    }
+    } catch (_) {}
+    try {
+      const pSnap = await db.collection('prepaid_packs').get();
+      if (!pSnap.empty) {
+        const pDocs = pSnap.docs
+          .map((d) => ({ id: d.id, ...d.data() }))
+          .filter((d) => d.id !== '--indexes--' && d.isActive !== false && Array.isArray(d.discounts) && d.discounts.length > 0)
+          .sort((a, b) => (Number(a.order) || 99) - (Number(b.order) || 99));
+        if (pDocs.length) prepaidPacks = pDocs;
+      }
+    } catch (_) {}
+    return res.json({ services, prepaidPacks });
   });
 
   app.post('/api/public/orders', async (req, res) => {
@@ -796,12 +991,14 @@ function registerWebPreviewRoutes(app, db, emailHelpers = {}) {
 
       const selectedItems = {};
       let subtotal = 0;
+      let isPrepaid = false;
       if (isItems) {
         b.items.forEach((it, idx) => {
           const qty = Math.max(1, Math.min(99, Number(it.qty) || 1));
           const unitPrice = Math.max(0, parsePriceNum(it.unitPrice));
           const itemType = String(it.itemType || 'Garment').trim();
           const category = String(it.category || 'Dry Cleaning').trim();
+          if (category === 'Prepaid Pack') isPrepaid = true;
           subtotal += qty * unitPrice;
           selectedItems[`web_${idx}`] = {
             category,
@@ -831,7 +1028,7 @@ function registerWebPreviewRoutes(app, db, emailHelpers = {}) {
         orderId,
         userId: 'web_qr_guest',
         source: 'qr_web_preview',
-        type: isItems ? 'regular' : 'quick_bag',
+        type: isPrepaid ? 'prepaid_pack' : (isItems ? 'regular' : 'quick_bag'),
         status: 'pending',
         paymentMethod,
         paymentStatus,
