@@ -139,22 +139,39 @@ function buildWebPreviewHtml({ platform }) {
   .store-btn img{width:13px;height:13px;object-fit:contain;}
   .site-mini{color:#E0EEFF;text-decoration:none;font-size:10.5px;font-weight:700;padding:6px 8px;border-radius:8px;border:1px solid rgba(255,255,255,.22);white-space:nowrap;}
 
-  /* App Top Header matching HomeScreen */
-  .app-top{padding:14px 16px 8px;display:flex;align-items:center;justify-content:space-between;gap:10px;}
-  .brand-pill{display:inline-flex;align-items:center;gap:8px;background:#fff;padding:5px 12px 5px 7px;border-radius:999px;box-shadow:0 6px 18px rgba(4,16,58,.24);}
-  .dc-badge{width:27px;height:27px;border-radius:9px 15px 15px 9px;background:#071F14;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:-.5px;}
-  .dc-badge span{color:var(--red);margin-left:1px;}
-  .wordmark{font-family:'Satisfy',cursive;font-size:18px;font-weight:700;line-height:1;}
-  .wordmark .g{color:var(--green);} .wordmark .r{color:var(--red);}
-  .top-right{display:flex;align-items:center;gap:8px;}
+  /* App Top Header matching HomeScreen (_buildHeader) */
+  .app-top{padding:14px 16px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+  .greet-box small{display:block;font-size:14px;color:#fff;font-weight:500;}
+  .greet-box b{display:block;font-size:27px;font-weight:800;letter-spacing:-.5px;line-height:1.12;margin:2px 0 6px;}
+  .greet-box span{display:block;font-size:13px;color:#E6EFFF;font-weight:500;}
+  .top-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;}
+  .help-pill{background:#FFC20E;color:#0B1F5B;border:0;border-radius:999px;padding:7px 14px;font-family:inherit;font-size:13.5px;font-weight:800;cursor:pointer;box-shadow:0 4px 10px rgba(0,0,0,.25);}
   .bell-btn{width:38px;height:38px;border-radius:999px;border:0;background:rgba(255,255,255,.20);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;}
   .bell-dot{position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:999px;background:#FFC20E;}
 
-  .greet{padding:4px 18px 10px;}
-  .greet small{display:block;font-size:12px;color:#DBEAFE;font-weight:600;}
-  .greet b{font-size:21px;font-weight:900;letter-spacing:-.3px;}
-
   .main{flex:1;padding:0 14px 110px;}
+
+  /* White Loyalty Hint Card matching LoyaltyMiniCard (_stampPassCard) */
+  .hint-card{background:linear-gradient(145deg,#FFFFFF 0%,#F6FAFF 60%,#EBF3FF 100%);border-radius:22px;border:1.4px solid #FFE29A;box-shadow:0 10px 22px rgba(3,18,66,.22);padding:13px 13px 12px;margin-bottom:13px;color:var(--ink);}
+  .hint-top{display:flex;align-items:center;gap:10px;}
+  .hint-ico-wrap{width:40px;height:40px;border-radius:13px;background:#EFF6FF;border:1px solid #D2E2FC;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;}
+  .dc-badge{width:30px;height:30px;border-radius:9px 16px 16px 9px;background:#071F14;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;letter-spacing:-.5px;}
+  .dc-badge span{color:var(--red);margin-left:1px;}
+  .hint-dot{position:absolute;right:-2px;top:-2px;width:10px;height:10px;border-radius:999px;background:#10B981;border:2px solid #fff;}
+  .hint-mid{flex:1;min-width:0;}
+  .hint-tag{font-size:9.5px;font-weight:900;color:#1553D6;letter-spacing:.5px;}
+  .hint-round{display:inline-block;font-size:9px;font-weight:800;color:#B45309;background:#FFF4CE;border:1px solid #F6C744;border-radius:999px;padding:1px 7px;margin-left:4px;}
+  .hint-h{font-size:13px;font-weight:800;color:#0B1F5B;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .hint-amt{background:#ECFDF5;border:1px solid #A7F3D0;border-radius:12px;padding:4px 9px;text-align:right;flex-shrink:0;}
+  .hint-amt b{display:block;font-size:13.5px;font-weight:900;color:#059669;line-height:1.1;}
+  .hint-amt span{display:block;font-size:9px;font-weight:700;color:#64748B;}
+  .hint-dock{margin-top:10px;background:#F1F6FF;border:1px solid #D8E5FA;border-radius:16px;padding:8px 9px;display:flex;align-items:center;gap:4px;}
+  .coin{width:25px;height:25px;border-radius:999px;background:#fff;border:1.5px solid #CBD8EF;color:#64748B;font-size:10.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .coin.done{background:linear-gradient(135deg,#10B981,#059669);border:1.5px solid #fff;color:#fff;}
+  .coin.next{border-color:#3B82F6;color:#1553D6;}
+  .track-line{flex:1;height:3.5px;border-radius:999px;background:#E2E8F0;}
+  .track-line.done{background:#10B981;}
+  .free-pill{background:linear-gradient(135deg,#FFE27A,#F59E0B);border:1px solid #D97706;color:#0B1F5B;font-size:10px;font-weight:900;padding:4px 9px;border-radius:999px;flex-shrink:0;}
 
   /* Home Hero Banner matching _buildShopBanner */
   .hero-card{border-radius:24px;background:linear-gradient(135deg,#09235E 0%,#0E3894 55%,#154DB8 100%);border:1.2px solid rgba(255,255,255,.20);box-shadow:0 12px 28px rgba(2,16,76,.35);padding:15px 12px 15px 16px;display:flex;align-items:center;gap:8px;margin-bottom:13px;position:relative;overflow:hidden;cursor:pointer;}
@@ -245,14 +262,15 @@ function buildWebPreviewHtml({ platform }) {
     <div id="smartActions" style="display:flex;gap:6px;align-items:center;"></div>
   </div>
 
-  <!-- App Header (always matches HomeScreen top) -->
+  <!-- App Header matching HomeScreen (_buildHeader — NO white logo pill!) -->
   <div class="app-top">
-    <div class="brand-pill" onclick="switchTab('home')" style="cursor:pointer;">
-      <div class="dc-badge">DC<span>+</span></div>
-      <div class="wordmark"><span class="g">Dryclean</span><span class="r">Plus+</span></div>
+    <div class="greet-box">
+      <small>Good evening,</small>
+      <b id="pageHeading">Guest</b>
+      <span>Schedule your first order.</span>
     </div>
-    <div class="top-right">
-      <a class="site-mini" href="${SITE_URL}" target="_blank" rel="noopener">drycleanplus.co.uk ↗</a>
+    <div class="top-actions">
+      <button class="help-pill" onclick="switchTab('orders')">Help</button>
       <button class="bell-btn" onclick="switchTab('orders')" title="Track & Notifications">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="bell-dot"></span>
@@ -260,14 +278,32 @@ function buildWebPreviewHtml({ platform }) {
     </div>
   </div>
 
-  <div class="greet">
-    <small>Hi there 👋 Schedule pickup in seconds</small>
-    <b id="pageHeading">Home</b>
-  </div>
-
   <div class="main">
-    <!-- VIEW 1: HOME (Matches HomeScreen) -->
+    <!-- VIEW 1: HOME (Matches HomeScreen: Hint Card -> Hero Banner -> Getting Started) -->
     <div class="view on" id="view-home">
+      <!-- Real White Loyalty Hint Card (LoyaltyMiniCard) -->
+      <div class="hint-card" onclick="showLoyaltyInfo()" style="cursor:pointer;">
+        <div class="hint-top">
+          <div class="hint-ico-wrap">
+            <div class="dc-badge">DC<span>+</span></div>
+            <span class="hint-dot"></span>
+          </div>
+          <div class="hint-mid">
+            <div><span class="hint-tag">LOYALTY CARD</span><span class="hint-round">Round 1</span></div>
+            <div class="hint-h">5 orders = Average order FREE</div>
+          </div>
+          <div class="hint-amt"><b>20%</b><span>back</span></div>
+        </div>
+        <div class="hint-dock">
+          <span class="coin done">✓</span><span class="track-line done"></span>
+          <span class="coin done">✓</span><span class="track-line done"></span>
+          <span class="coin done">✓</span><span class="track-line done"></span>
+          <span class="coin done">✓</span><span class="track-line"></span>
+          <span class="coin next">5</span><span class="track-line"></span>
+          <span class="free-pill">FREE</span>
+        </div>
+      </div>
+
       <div class="hero-card" onclick="openServiceOverview('Dry Cleaning')">
         <div style="flex:1;min-width:0;">
           <div class="hero-badge">⚡ 24H EXPRESS SERVICE</div>
@@ -276,23 +312,6 @@ function buildWebPreviewHtml({ platform }) {
           <button class="hero-cta" type="button" onclick="event.stopPropagation();switchTab('book')">Book now →</button>
         </div>
         <img class="hero-img" src="/assets/hero-brand.webp" alt="DrycleanPlus">
-      </div>
-
-      <!-- Loyalty Mini Card -->
-      <div class="loyalty-card">
-        <div class="l-top">
-          <span class="l-badge">★ VIP LOYALTY PASS</span>
-          <button class="l-link" onclick="showLoyaltyInfo()">How it works →</button>
-        </div>
-        <div class="l-title">5th Order Unlocks Free Credit</div>
-        <p class="l-sub">Every paid order adds a stamp &amp; builds free cleaning credit (round total ÷ 5).</p>
-        <div class="stamps">
-          <div class="st on">✓ 1</div>
-          <div class="st on">✓ 2</div>
-          <div class="st on">✓ 3</div>
-          <div class="st on">✓ 4</div>
-          <div class="st">🎁</div>
-        </div>
       </div>
 
       <!-- Getting Started Card (_buildCard1GettingStarted) -->
@@ -596,7 +615,7 @@ function populateDates(){
   dSel.selectedIndex = 1;
 }
 
-const TITLES = {home:'Home',overview:'Service Overview',prices:'Prices',prepaid:'Prepaid Packs',book:'Book Now',orders:'Orders & More'};
+const TITLES = {home:'Guest',overview:'Service Overview',prices:'Prices',prepaid:'Prepaid Packs',book:'Book Now',orders:'Orders & More'};
 function switchTab(name){
   document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
   document.querySelectorAll('.f-tab').forEach(b => b.classList.remove('on'));
