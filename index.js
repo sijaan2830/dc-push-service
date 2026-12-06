@@ -3,7 +3,6 @@ const path = require('path');
 const admin = require('firebase-admin');
 const { generateInvoicePdfBuffer } = require('./invoice_pdf');
 const { buildDeliveredHtml, buildApprovalHtml, buildConfirmationHtml, buildPromoHtml } = require('./email_templates');
-const { registerWebPreviewRoutes } = require('./web_preview');
 
 // ── Firebase Admin SDK init ─────────────────────────────────────
 const credJson = process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON;
@@ -454,8 +453,11 @@ app.get('/api/resubscribe', async (req, res) => {
   }));
 });
 
-// ── QR Smart Redirect & Browser App Preview ──────────────────────
-registerWebPreviewRoutes(app, db, { buildConfirmationHtml, FROM_EMAIL, REPLY_TO });
+// ── Redirect legacy QR paths cleanly to official website ─────────
+app.get(['/go', '/app', '/qr'], (req, res) => {
+  const qs = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+  res.redirect(301, `https://drycleanplus.co.uk/app${qs}`);
+});
 
 // ── Health ───────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ ok: true }));
