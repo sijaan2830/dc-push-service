@@ -3,6 +3,7 @@ const path = require('path');
 const admin = require('firebase-admin');
 const { generateInvoicePdfBuffer } = require('./invoice_pdf');
 const { buildDeliveredHtml, buildApprovalHtml, buildConfirmationHtml, buildPromoHtml } = require('./email_templates');
+const { registerWebPreviewRoutes } = require('./web_preview');
 
 // ── Firebase Admin SDK init ─────────────────────────────────────
 const credJson = process.env.GOOGLE_APPLICATION_CREDENTIALS_JSON;
@@ -452,6 +453,9 @@ app.get('/api/resubscribe', async (req, res) => {
     actionUrl: unsubUrl,
   }));
 });
+
+// ── QR Smart Redirect & Browser App Preview ──────────────────────
+registerWebPreviewRoutes(app, db, { buildConfirmationHtml, FROM_EMAIL, REPLY_TO });
 
 // ── Health ───────────────────────────────────────────────────────
 app.get('/health', (_req, res) => res.json({ ok: true }));
